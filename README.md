@@ -70,9 +70,13 @@ autograde validar 4.2
   (versões recentes embrulham retornos `list` em `{"result": [...]}`) e cai
   para os blocos de texto em versões antigas. Assim `criar_resultado` sai
   sempre como objeto e `listar_resultado` sempre como lista.
-- **stdout limpo:** só o envelope JSON vai para o stdout. Se a API estiver fora
-  do ar, a tool devolve `isError`, o cliente escreve a causa no stderr e sai com
-  código 1, em vez de imprimir um JSON enganoso.
+- **stdout limpo (e stderr vazio):** só o envelope JSON vai para o stdout. O
+  `autograde` junta o stderr ao fim do stdout antes de ler o JSON, então os logs
+  `INFO Processing request...` do FastMCP quebrariam o envelope. Por isso o
+  server roda com `log_level="WARNING"` e o cliente descarta o stderr do server
+  (`errlog=os.devnull`). Se a API estiver fora do ar, a tool devolve `isError`,
+  o cliente escreve a causa no stderr e sai com código 1, em vez de imprimir um
+  JSON enganoso.
 - **URL da API configurável:** `TAREFAS_API` (padrão `http://localhost:8000`)
   permite apontar o server para outra instância sem mudar código.
 
