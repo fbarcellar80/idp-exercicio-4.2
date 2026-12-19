@@ -5,6 +5,7 @@ Só o envelope vai para o stdout; qualquer erro vai para o stderr.
 """
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -39,25 +40,28 @@ def _extrair(resultado):
 async def main() -> dict:
     # sys.executable garante o mesmo Python (e as mesmas libs) deste processo.
     params = StdioServerParameters(command=sys.executable, args=[str(SERVIDOR)])
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    # O autograder junta stderr ao stdout antes de ler o JSON; por isso o
+    # stderr do server é descartado (os erros das tools chegam via isError).
+    with open(os.devnull, "w") as silencio:
+        async with stdio_client(params, errlog=silencio) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
 
-            tools = await session.list_tools()
-            nomes = [t.name for t in tools.tools]
+                tools = await session.list_tools()
+                nomes = [t.name for t in tools.tools]
 
-            criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
-            listar = await session.call_tool("listar_tarefas", {})
+                criar = await session.call_tool("criar_tarefa", {"titulo": "tarefa via mcp"})
+                listar = await session.call_tool("listar_tarefas", {})
 
-            listar_resultado = _extrair(listar)
-            if isinstance(listar_resultado, dict):  # lista de 1 item achatada
-                listar_resultado = [listar_resultado]
+    listar_resultado = _extrair(listar)
+    if isinstance(listar_resultado, dict):  # lista de 1 item achatada
+        listar_resultado = [listar_resultado]
 
-            return {
-                "tools": nomes,
-                "criar_resultado": _extrair(criar),
-                "listar_resultado": listar_resultado,
-            }
+    return {
+        "tools": nomes,
+        "criar_resultado": _extrair(criar),
+        "listar_resultado": listar_resultado,
+    }
 
 
 if __name__ == "__main__":

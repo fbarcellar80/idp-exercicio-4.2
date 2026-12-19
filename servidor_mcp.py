@@ -9,7 +9,8 @@ import httpx
 from mcp.server.fastmcp import FastMCP
 
 API = os.environ.get("TAREFAS_API", "http://localhost:8000")
-mcp = FastMCP("tarefas-mcp")
+# log_level=WARNING: sem os logs INFO "Processing request..." no stderr.
+mcp = FastMCP("tarefas-mcp", log_level="WARNING")
 
 
 @mcp.tool()
